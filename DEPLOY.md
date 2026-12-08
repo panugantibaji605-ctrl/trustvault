@@ -31,7 +31,7 @@
    - `SESSION_SECRET`: 32+ byte random hex string
    - `AUDIT_SECRET`: 32+ byte random hex string
 4. Deploy and wait for `/health` to return `200 {"status":"ok","db":"ok"}`.
-5. Open the **Render Shell** for your service and create the first admin user:
+5. Render's free plan has no shell, so create the first admin from your own computer, with `DATABASE_URL` in `.env` pointing to the Neon database:
    ```bash
    npm run create-admin admin@example.com YourStrongAdminPassword!
    ```

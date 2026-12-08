@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
+const { Client } = require('pg');
 const { createApp } = require('../src/app');
 const { pool } = require('../src/db/pool');
 const { verifyChain } = require('../src/audit');
@@ -24,6 +25,13 @@ async function signupUser(app, email, password) {
     .type('form')
     .send({ _csrf: csrf, email, password });
   assert.equal(postRes.status, 302);
+
+  const loginPage = await agent.get('/login');
+  const loginRes = await agent
+    .post('/login')
+    .type('form')
+    .send({ _csrf: extractCsrf(loginPage.text), email, password });
+  assert.equal(loginRes.status, 302);
   return agent;
 }
 
@@ -154,6 +162,27 @@ test('TrustVault security guarantees (G1-G5)', async (t) => {
       .type('form')
       .send({ _csrf: sCsrf, email: emails.stranger, permission: 'view' });
     assert.equal(sShare.status, 404);
+
+    const sDelete = await strangerAgent
+      .post(`/documents/${docId}/delete`)
+      .type('form')
+      .send({ _csrf: sCsrf });
+    assert.equal(sDelete.status, 404);
+
+    const active = await pool.query(
+      'SELECT id FROM shares WHERE document_id = $1 AND revoked_at IS NULL LIMIT 1',
+      [docId]
+    );
+    const sRevoke = await strangerAgent
+      .post(`/documents/${docId}/revoke`)
+      .type('form')
+      .send({ _csrf: sCsrf, shareId: active.rows[0].id });
+    assert.equal(sRevoke.status, 404);
+  });
+
+  await t.test('CSRF: POST without a token is refused (403)', async () => {
+    const res = await ownerAgent.post(`/documents/${docId}/delete`).type('form').send({});
+    assert.equal(res.status, 403);
   });
 
   await t.test('G2: revoked user is refused immediately (404)', async () => {
@@ -197,5 +226,24 @@ test('TrustVault security guarantees (G1-G5)', async (t) => {
       () => pool.query('DELETE FROM audit_log WHERE id = 1'),
       /audit_log is append-only|permission denied/
     );
+  });
+
+  await t.test('G5: an edit made by the database owner is detected', async () => {
+    const owner = new Client({ connectionString: process.env.DATABASE_MIGRATE_URL });
+    await owner.connect();
+    try {
+      // Everything here is rolled back, so the real log is never changed.
+      await owner.query('BEGIN');
+      await owner.query('ALTER TABLE audit_log DISABLE TRIGGER trg_audit_log_no_update_delete');
+      await owner.query(
+        "UPDATE audit_log SET outcome = 'tampered' WHERE id = (SELECT max(id) FROM audit_log)"
+      );
+      const chain = await verifyChain(owner);
+      assert.equal(chain.valid, false);
+      assert.equal(chain.reason, 'entry_hash mismatch');
+    } finally {
+      await owner.query('ROLLBACK');
+      await owner.end();
+    }
   });
 });

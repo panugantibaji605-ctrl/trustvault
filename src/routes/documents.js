@@ -308,6 +308,9 @@ router.post('/documents/:id/share', requireAuth, verifyCsrf, async (req, res, ne
 router.post('/documents/:id/revoke', requireAuth, verifyCsrf, async (req, res, next) => {
   try {
     const shareId = String(req.body.shareId || '');
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(shareId)) {
+      return res.status(400).send('Invalid share id.');
+    }
 
     const result = await withTransaction(async (client) => {
       const auth = await authorizeDocument(client, req.user, req.params.id, 'revoke');

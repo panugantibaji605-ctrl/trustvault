@@ -5,6 +5,11 @@ const pool = new Pool({
   connectionString: config.databaseUrl,
 });
 
+// Without this, a dropped idle connection crashes the whole process.
+pool.on('error', (err) => {
+  console.error('Idle database connection error:', err.message);
+});
+
 async function query(text, params) {
   return pool.query(text, params);
 }

@@ -14,6 +14,8 @@ TrustVault is a secure document-sharing web application built with Node.js, Expr
    npm install
    ```
 2. Copy `.env.example` to `.env` and configure `DATABASE_URL`, `DATABASE_MIGRATE_URL`, `SESSION_SECRET`, and `AUDIT_SECRET`.
+   Create the restricted `trustvault_app` role and its grants as shown in [DEPLOY.md](DEPLOY.md) (after step 3).
+   Run tests only against a separate test database: they create accounts, including an admin, with a password that is visible in the code.
 3. Run migrations:
    ```powershell
    npm run migrate

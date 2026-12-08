@@ -47,7 +47,7 @@ router.post('/signup', verifyCsrf, async (req, res, next) => {
 
     const passwordHash = await bcrypt.hash(password, 12);
 
-    const user = await withTransaction(async (client) => {
+    await withTransaction(async (client) => {
       const result = await client.query(
         `INSERT INTO users (email, password_hash, role)
          VALUES ($1, $2, 'user')
@@ -67,8 +67,7 @@ router.post('/signup', verifyCsrf, async (req, res, next) => {
       return created;
     });
 
-    await regenerateSession(req, user.id);
-    res.redirect('/');
+    res.redirect('/login');
   } catch (err) {
     if (err.code === '23505') {
       return res.status(409).render('signup', { error: 'Email is already registered.' });

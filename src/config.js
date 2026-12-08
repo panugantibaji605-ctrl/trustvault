@@ -9,4 +9,12 @@ const config = {
   auditSecret: process.env.AUDIT_SECRET || '',
 };
 
+if (config.nodeEnv === 'production') {
+  for (const name of ['DATABASE_URL', 'SESSION_SECRET', 'AUDIT_SECRET']) {
+    if (!process.env[name]) {
+      throw new Error(`${name} must be set in production`);
+    }
+  }
+}
+
 module.exports = config;

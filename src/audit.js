@@ -9,6 +9,17 @@ function getAuditSecret() {
   return config.auditSecret || 'dev-insecure-audit-secret-change-me';
 }
 
+// PostgreSQL JSONB does not keep key order, so keys are sorted before hashing.
+function sortKeys(value) {
+  if (Array.isArray(value)) return value.map(sortKeys);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.keys(value).sort().map((key) => [key, sortKeys(value[key])])
+    );
+  }
+  return value;
+}
+
 function computeEntryHash({
   prevHash,
   actorId,
@@ -30,7 +41,7 @@ function computeEntryHash({
     outcome,
     ip: ip || null,
     userAgent: userAgent || null,
-    metadata: metadata || {},
+    metadata: sortKeys(metadata || {}),
     createdAtIso,
   });
 
@@ -98,8 +109,8 @@ async function logAudit(
   return insertRes.rows[0];
 }
 
-async function verifyChain() {
-  const res = await query(
+async function verifyChain(db = { query }) {
+  const res = await db.query(
     `SELECT id, actor_id, action, target_type, target_id, outcome, ip, user_agent, metadata, prev_hash, entry_hash, created_at
      FROM audit_log
      ORDER BY id ASC`
