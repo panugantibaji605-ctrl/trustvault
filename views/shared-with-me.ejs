@@ -1,0 +1,36 @@
+<%- include('partials/header') %>
+<h1>Shared With Me</h1>
+<% if (documents.length === 0) { %>
+  <p>No documents have been shared with you.</p>
+<% } else { %>
+  <table border="1" cellpadding="6" cellspacing="0" style="border-collapse: collapse; width: 100%;">
+    <thead>
+      <tr>
+        <th>Filename</th>
+        <th>Owner</th>
+        <th>Permission</th>
+        <th>Size (bytes)</th>
+        <th>Shared At</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% documents.forEach((doc) => { %>
+        <tr>
+          <td><%= doc.filename %></td>
+          <td><%= doc.owner_email %></td>
+          <td><%= doc.permission %></td>
+          <td><%= doc.size_bytes %></td>
+          <td><%= new Date(doc.shared_at).toISOString() %></td>
+          <td>
+            <a href="/documents/<%= doc.id %>/view">View</a>
+            <% if (doc.permission === 'download') { %>
+              | <a href="/documents/<%= doc.id %>/download">Download</a>
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+<% } %>
+<%- include('partials/footer') %>

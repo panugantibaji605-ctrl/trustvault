@@ -1,0 +1,35 @@
+<%- include('partials/header') %>
+<h1>Audit Log</h1>
+<p>Append-only security trail. Entries cannot be edited or deleted.</p>
+
+<% if (entries.length === 0) { %>
+  <p>No audit entries found.</p>
+<% } else { %>
+  <table border="1" cellpadding="6" cellspacing="0" style="border-collapse: collapse; width: 100%; font-size: 0.9rem;">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Time</th>
+        <th>Actor</th>
+        <th>Action</th>
+        <th>Outcome</th>
+        <th>Target</th>
+        <th>Details</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% entries.forEach((e) => { %>
+        <tr>
+          <td><%= e.id %></td>
+          <td><%= new Date(e.created_at).toISOString() %></td>
+          <td><%= e.actor_email || 'anonymous' %></td>
+          <td><%= e.action %></td>
+          <td><%= e.outcome %></td>
+          <td><%= e.target_type ? `${e.target_type}:${e.target_id || ''}` : '-' %></td>
+          <td><code><%= JSON.stringify(e.metadata || {}) %></code></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+<% } %>
+<%- include('partials/footer') %>

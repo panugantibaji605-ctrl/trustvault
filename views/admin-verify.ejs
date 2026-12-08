@@ -1,0 +1,13 @@
+<%- include('partials/header') %>
+<h1>Audit Log Chain Verification</h1>
+<% if (verification.valid) { %>
+  <p style="color: #166534; font-weight: 600;">
+    VALID: All <%= verification.count %> audit log entries verified with intact HMAC-SHA256 hash chain.
+  </p>
+<% } else { %>
+  <div class="error">
+    TAMPERED: Chain broken at entry ID <%= verification.brokenAtId %> (<%= verification.reason %>).
+    Total entries checked: <%= verification.count %>.
+  </div>
+<% } %>
+<%- include('partials/footer') %>

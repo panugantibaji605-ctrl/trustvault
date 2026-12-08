@@ -1,0 +1,62 @@
+<%- include('partials/header') %>
+<h1>Manage Document: <%= doc.filename %></h1>
+<p>
+  <a href="/documents/<%= doc.id %>/view">View</a> |
+  <a href="/documents/<%= doc.id %>/download">Download</a>
+</p>
+
+<h2>Share by Email</h2>
+<form action="/documents/<%= doc.id %>/share" method="POST">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <label for="email">User Email</label>
+  <input id="email" name="email" type="email" required>
+
+  <label for="permission">Permission</label>
+  <select id="permission" name="permission" style="padding: 0.4rem; margin-top: 0.25rem;">
+    <option value="view">View only</option>
+    <option value="download">View and Download</option>
+  </select>
+
+  <div>
+    <button type="submit">Share</button>
+  </div>
+</form>
+
+<h2 style="margin-top: 2rem;">Active Shares</h2>
+<% if (shares.length === 0) { %>
+  <p>Not shared with anyone.</p>
+<% } else { %>
+  <table border="1" cellpadding="6" cellspacing="0" style="border-collapse: collapse; width: 100%;">
+    <thead>
+      <tr>
+        <th>User</th>
+        <th>Permission</th>
+        <th>Shared At</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% shares.forEach((s) => { %>
+        <tr>
+          <td><%= s.shared_with_email %></td>
+          <td><%= s.permission %></td>
+          <td><%= new Date(s.created_at).toISOString() %></td>
+          <td>
+            <form action="/documents/<%= doc.id %>/revoke" method="POST" style="display:inline;">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="shareId" value="<%= s.id %>">
+              <button type="submit" style="margin-top: 0; background: #dc2626;">Revoke</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+<% } %>
+
+<h2 style="margin-top: 2rem;">Danger Zone</h2>
+<form action="/documents/<%= doc.id %>/delete" method="POST">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <button type="submit" style="background: #dc2626;">Delete Document</button>
+</form>
+<%- include('partials/footer') %>
